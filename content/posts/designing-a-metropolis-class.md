@@ -10,7 +10,7 @@ tags = ["cdt","cgal", "delaunay", "mcmc", "metropolis-hastings", "monte-carlo", 
 [Causal Dynamical Triangulations] computes the path integral of the
 quantum universe numerically.[^1]
 
-$$I_{EH}=\int\mathcal{D}[g(M)]e^{iS_{EH}} \rightarrow  \sum \frac{1}{C_t}e^{-S_{R}}$$
+$$I_{EH}=\int\mathcal{D}[g(M)]e^{iS_{EH}} \rightarrow \sum \frac{1}{C_t}e^{-S_{R}}$$
 
 Where $S_{EH}$ is the Einstein-Hilbert action:
 
@@ -193,24 +193,15 @@ Cosmological constant in the second term.
 [^2]: Or at least, enough times for the ensembles to "thermalize" into
 representative distributions on which we can accurately sample the [posterior].
 
+[^5]: Good here means that the tools of differential geometry used on manifolds
+in General Relativity have analogs in piecewise simplicial discrete
+triangulations, i.e., triangulations are equivalent to manifolds.
+
 [^3]: $N_{1}^{TL}$ is the number of timelike links connecting vertices on
 different time slices. $N_3^{(3,1)}$ is the number of (3,1) and (1,3) simplices.
 $N_{3}^{(2,2)}$ is the number of (2,2) simplices. $k=\frac{1}{8\pi G_N}$, where
 $G_N$ is Newton's constant. $\lambda=k*\Lambda$, where $\Lambda$ is the
 Cosmological constant. See? All numbers.
-
-[^4]: I first attempted to do this from scratch in [Lisp], [Clojure], [F#],
-and [Python]. I quickly came to the realization that implementing [Delaunay
-Triangulations][5] and the necessary operations was several PhDs worth
-of research in its own right (_which, in fact, [CGAL] is_). The choice of [CGAL]
-influenced the choice of language; [Python] almost worked, but the
-[SWIG Python bindings][swig] weren't up to the task at the time. (_They still lack
-access to the new dD Triangulation package, which I will need for (3+1)D
-path integrals._)
-
-[^5]: Good here means that the tools of differential geometry used on manifolds
-in General Relativity have analogs in piecewise simplicial discrete
-triangulations, i.e., triangulations are equivalent to manifolds.
 
 [^6]: It would be almost hopelessly complex if we had to consider the entire
 history of the universe to advance a single timestep!
@@ -220,10 +211,19 @@ badly (_gets stuck_) if the acceptance ratio of moves is below ~25%.
 Alternatives are needed if this is the case, which, for sufficiently large
 triangulations, indeed occurs.
 
+[^4]: I first attempted to do this from scratch in [Lisp], [Clojure], [F#],
+and [Python]. I quickly came to the realization that implementing [Delaunay
+Triangulations][delaunay] and the necessary operations was several PhDs worth
+of research in its own right (_which, in fact, [CGAL] is_). The choice of [CGAL]
+influenced the choice of language; [Python] almost worked, but the
+[SWIG Python bindings][swig] weren't up to the task at the time. (_They still lack
+access to the new dD Triangulation package, which I will need for (3+1)D
+path integrals._)
+
 [Causal Dynamical Triangulations]: http://arxiv.org/abs/hep-th/0105267
 [Metropolis-Hastings]: https://grokipedia.com/page/Metropolis%E2%80%93Hastings_algorithm
 [mcmc]: https://en.wikipedia.org/wiki/Markov_chain_Monte_Carlo
-[ergodic moves]: http://www.sciencedirect.com/science/article/pii/055032139290012Z
+[ergodic moves]: https://doi.org/10.1016/0550-3213(92)90012-Z
 [delaunay]: https://en.wikipedia.org/wiki/Delaunay_triangulation
 [regge]: https://link.springer.com/article/10.1007/BF02733251
 [newtonian-limit]: http://www.slideshare.net/acgetchell/aps-48348528
@@ -244,5 +244,5 @@ triangulations, indeed occurs.
 [Strategy Pattern]: https://sourcemaking.com/design_patterns/strategy
 [GoF]: https://en.wikipedia.org/wiki/Design_Patterns
 [functional programming]: https://www.manning.com/books/functional-programming-in-c-plus-plus
-[initialize]: https://github.com/acgetchell/CDT-plusplus/blob/develop/src/initialize.cpp
+[initialize]: https://github.com/acgetchell/CDT-plusplus/blob/c52cf448c6e21db14a33b7cb4fb108727bc65e53/src/initialize.cpp
 [ensemble]: https://en.m.wikipedia.org/wiki/Statistical_ensemble_(mathematical_physics)

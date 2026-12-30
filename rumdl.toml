@@ -1,0 +1,8 @@
+[global]
+include = ["**/*.md"]
+exclude = ["themes/**", "public/**"]
+cache = false
+
+[per-file-ignores]
+# Blog posts contain long links and equations that should stay on one line.
+"content/**/*.md" = ["MD013"]

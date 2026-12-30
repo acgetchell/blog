@@ -4,64 +4,69 @@ runs:
   using: composite
   steps:
     - name: Install just
-      uses: taiki-e/install-action@b9c5db3aef04caffaf95a1d03931de10fb2a140f # v2.65.1
+      uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
       with:
-        tool: just
+        tool: just@1.60.0
 
-    - name: Install Zola
-      uses: taiki-e/install-action@b9c5db3aef04caffaf95a1d03931de10fb2a140f # v2.65.1
-      with:
-        tool: zola@0.21.0
-
-    # We intentionally install actionlint from the official GitHub release tarball to avoid relying
-    # on additional third-party actions.
-    - name: Install actionlint
+    - name: Read tool versions from the justfile
+      id: versions
       shell: bash
       run: |
-        set -euo pipefail
+        for tool in actionlint gitleaks rumdl taplo typos zizmor zola; do
+          version="$(just --evaluate "${tool}_version")"
+          echo "$tool=$version" >> "$GITHUB_OUTPUT"
+        done
 
-        ACTIONLINT_VERSION="1.7.9"
+    - name: Install Zola, Taplo and typos
+      uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
+      with:
+        tool: zola@${{ steps.versions.outputs.zola }},taplo@${{ steps.versions.outputs.taplo }},typos@${{ steps.versions.outputs.typos }}
+        fallback: none
+
+    # These tools or versions are missing from the pinned install-action manifests.
+    # Update their Linux release hashes when changing versions in the justfile.
+    - name: Verify remaining release archives and run just ci
+      shell: bash
+      env:
+        ACTIONLINT_VERSION: ${{ steps.versions.outputs.actionlint }}
+        GITLEAKS_VERSION: ${{ steps.versions.outputs.gitleaks }}
+        RUMDL_VERSION: ${{ steps.versions.outputs.rumdl }}
+        ZIZMOR_VERSION: ${{ steps.versions.outputs.zizmor }}
+      run: |
+        set -euo pipefail
         case "$(uname -m)" in
-          x86_64) ACTIONLINT_ARCH="amd64" ;;
-          aarch64|arm64) ACTIONLINT_ARCH="arm64" ;;
-          *) echo "Unsupported arch: $(uname -m)"; exit 1 ;;
+          x86_64)
+            target=x86_64-unknown-linux-gnu
+            actionlint_arch=amd64
+            actionlint_sha=8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+            gitleaks_arch=x64
+            gitleaks_sha=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+            rumdl_sha=a1122005179e4b12838d07b0efeb567cd9e554efd584b32817213b151270a9bf
+            zizmor_sha=00033f081cb32597a3b65c1eb127d463fa2ea3a568ff3f0c0a0b7eeb4c0fed50
+            ;;
+          aarch64|arm64)
+            target=aarch64-unknown-linux-gnu
+            actionlint_arch=arm64
+            actionlint_sha=325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6
+            gitleaks_arch=arm64
+            gitleaks_sha=e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
+            rumdl_sha=b43172ec282dbdde1c63099bcd4f98dfa16f8d3f06c4e0b3e68b6a00b8196d59
+            zizmor_sha=c150b694fae62a0e7f543dfac0ddb3d2662a2016d3948e5fb7c15ac28212f75f
+            ;;
+          *) echo "Unsupported arch: $(uname -m)" >&2; exit 1 ;;
         esac
 
-        curl -fsSL \
-          -o /tmp/actionlint.tar.gz \
-          "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_${ACTIONLINT_ARCH}.tar.gz"
+        bin_dir="$(mktemp -d)"
+        install_release() {
+          local repo="$1" version="$2" archive="$3.tar.gz" sha="$4"
+          local bin="${repo##*/}"
+          curl -fsSL -o "$bin_dir/$archive" "https://github.com/$repo/releases/download/v$version/$archive"
+          echo "$sha  $bin_dir/$archive" | sha256sum -c -
+          tar -xzf "$bin_dir/$archive" -C "$bin_dir" "$bin"
+        }
+        install_release rhysd/actionlint "$ACTIONLINT_VERSION" "actionlint_${ACTIONLINT_VERSION}_linux_${actionlint_arch}" "$actionlint_sha"
+        install_release gitleaks/gitleaks "$GITLEAKS_VERSION" "gitleaks_${GITLEAKS_VERSION}_linux_${gitleaks_arch}" "$gitleaks_sha"
+        install_release rvben/rumdl "$RUMDL_VERSION" "rumdl-v${RUMDL_VERSION}-$target" "$rumdl_sha"
+        install_release zizmorcore/zizmor "$ZIZMOR_VERSION" "zizmor-$target" "$zizmor_sha"
 
-        # Verify checksum for integrity
-        case "${ACTIONLINT_ARCH}" in
-          amd64)
-            echo "233b280d05e100837f4af1433c7b40a5dcb306e3aa68fb4f17f8a7f45a7df7b4  /tmp/actionlint.tar.gz" | sha256sum -c -
-            ;;
-          arm64)
-            echo "6b82a3b8c808bf1bcd39a95aced22fc1a026eef08ede410f81e274af8deadbbc  /tmp/actionlint.tar.gz" | sha256sum -c -
-            ;;
-        esac
-
-        tar -xzf /tmp/actionlint.tar.gz -C /tmp actionlint
-        sudo install -m 0755 /tmp/actionlint /usr/local/bin/actionlint
-        actionlint -version
-
-    - name: Install uv
-      uses: astral-sh/setup-uv@681c641aba71e4a1c380be3ab5e12ad51f415867 # v7.1.6
-      with:
-        version: "0.9.18"
-
-    - name: Install taplo
-      uses: taiki-e/install-action@b9c5db3aef04caffaf95a1d03931de10fb2a140f # v2.65.1
-      with:
-        tool: taplo-cli
-
-    - name: Verify Node.js (for npx tools)
-      shell: bash
-      run: |
-        set -euo pipefail
-        node --version
-        npx --version
-
-    - name: Run CI checks
-      shell: bash
-      run: just ci
+        PATH="$bin_dir:$PATH" just ci

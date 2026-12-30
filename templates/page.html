@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% macro nav_button(page_ref, title, direction) %}
+{% component nav_button(page_ref, direction) %}
 <div class="level-item has-text-centered">
   <a class="button is-black is-outlined" href="{{ page_ref.permalink }}">
     {% if direction == "left" %}
@@ -8,7 +8,7 @@
       <i class="fas fa-arrow-circle-left"></i>
     </span>
     {% endif %}
-    {{ title }}
+    {{ page_ref.title }}
     {% if direction == "right" %}
     <span class="icon ml-2">
       <i class="fas fa-arrow-circle-right"></i>
@@ -16,7 +16,7 @@
     {% endif %}
   </a>
 </div>
-{% endmacro %}
+{% endcomponent %}
 
 {% block title %}
 {{ config.title }} | {{ page.title }}
@@ -34,14 +34,22 @@
           <p class="subtitle">{{ page.description }}</p>
           <div class="columns is-multiline is-gapless">
             <div class="column is-8">
-              {{ macros::page_publish_metadata(page=page) }}
+              {{<dt.page_publish_metadata page={page} author={config.extra.author.name} />}}
+              {% if page.updated and (page.updated | date(format='%Y-%m-%d')) > (page.date | date(format='%Y-%m-%d')) %}
+              <div class="icon-text has-text-grey">
+                <span class="icon" aria-hidden="true">
+                  <i class="fas fa-clock-rotate-left"></i>
+                </span>
+                <span>Last updated <time datetime="{{ page.updated }}">{{ page.updated | date(format='%B %d, %Y') }}</time></span>
+              </div>
+              {% endif %}
             </div>
             <div class="column is-4 has-text-right-desktop">
-              {{ macros::page_content_metadata(page=page) }}
+              {{<dt.page_content_metadata page={page} />}}
             </div>
             <div class="column has-text-right-desktop">
               {% if page.taxonomies.tags %}
-              {{ macros::render_tags(tags=page.taxonomies.tags) }}
+              {{<post_tags tags={page.taxonomies.tags} />}}
               {% endif %}
             </div>
           </div>
@@ -91,27 +99,27 @@
       <div class="column is-8">
         <nav class="level">
           {% if page.later %}
-          {{ self::nav_button(page_ref=page.later, title=page.later.title, direction="left") }}
+          {{<nav_button page_ref={page.later} direction="left" />}}
           {% endif %}
 
           {% if page.earlier %}
-          {{ self::nav_button(page_ref=page.earlier, title=page.earlier.title, direction="right") }}
+          {{<nav_button page_ref={page.earlier} direction="right" />}}
           {% endif %}
 
           {% if page.heavier %}
-          {{ self::nav_button(page_ref=page.heavier, title=page.heavier.title, direction="left") }}
+          {{<nav_button page_ref={page.heavier} direction="left" />}}
           {% endif %}
 
           {% if page.lighter %}
-          {{ self::nav_button(page_ref=page.lighter, title=page.lighter.title, direction="right") }}
+          {{<nav_button page_ref={page.lighter} direction="right" />}}
           {% endif %}
 
           {% if page.higher %}
-          {{ self::nav_button(page_ref=page.higher, title=page.higher.title, direction="left") }}
+          {{<nav_button page_ref={page.higher} direction="left" />}}
           {% endif %}
 
           {% if page.lower %}
-          {{ self::nav_button(page_ref=page.lower, title=page.lower.title, direction="right") }}
+          {{<nav_button page_ref={page.lower} direction="right" />}}
           {% endif %}
         </nav>
       </div>

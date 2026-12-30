@@ -153,12 +153,13 @@ function initSearch() {
   const index = elasticlunr.Index.load(window.searchIndex);
 
   $searchInput.addEventListener(
-    "keyup",
+    "input",
     debounce(function () {
       const term = $searchInput.value.trim();
-      if (term === currentTerm || !index) {
+      if (term === currentTerm) {
         return;
       }
+      currentTerm = term;
       $searchResults.style.display = term === "" ? "none" : "block";
       $searchResultsItems.innerHTML = "";
       if (term === "") {
@@ -171,7 +172,6 @@ function initSearch() {
         return;
       }
 
-      currentTerm = term;
       for (let i = 0; i < Math.min(results.length, MAX_ITEMS); i++) {
         const item = document.createElement("div");
         item.classList.add("mb-4");
@@ -198,8 +198,9 @@ function documentReadyCallback() {
   const navbarMenu = document.querySelector(".navbar-menu");
   if (navbarBurger && navbarMenu) {
     navbarBurger.addEventListener("click", () => {
-      navbarBurger.classList.toggle("is-active");
-      navbarMenu.classList.toggle("is-active");
+      const expanded = navbarMenu.classList.toggle("is-active");
+      navbarBurger.classList.toggle("is-active", expanded);
+      navbarBurger.setAttribute("aria-expanded", String(expanded));
     });
   }
 
@@ -228,6 +229,7 @@ function documentReadyCallback() {
   const searchInput = document.getElementById("search");
   if (navSearch && searchModal && searchInput) {
     navSearch.addEventListener("click", (evt) => {
+      evt.preventDefault();
       document.querySelector("html").classList.add("is-clipped");
       searchModal.classList.add("is-active");
 
@@ -331,7 +333,7 @@ function documentReadyCallback() {
     document.querySelectorAll(".map").forEach((el, i) => {
       el.setAttribute("id", `map-${i}`);
 
-      mapboxgl.accessToken = el.querySelector(".mapbox-access-token").textContent.trim();
+      mapboxgl.accessToken = document.querySelector("meta[name=mapbox-access-token]").content;
       let zoom = el.querySelector(".mapbox-zoom").textContent.trim();
 
       let map = new mapboxgl.Map({

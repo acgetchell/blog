@@ -65,13 +65,18 @@ security:
     zizmor --offline --no-progress --strict-collection .github/workflows .github/actions
     gitleaks dir --redact --no-banner .
 
-# Send uncommitted and untracked files to CodeRabbit. Check the scope for private drafts first.
-review-uncommitted:
+# Send the full diff against the base and local edits to CodeRabbit. Check for private drafts first.
+review base="origin/main": (_review ("--base=" + base))
+
+# Send only uncommitted and untracked changes to CodeRabbit. Check for private drafts first.
+review-uncommitted: (_review "--uncommitted")
+
+_review scope:
     #!/usr/bin/env bash
     set -euo pipefail
     command -v jq >/dev/null || { echo "Install jq for CodeRabbit reviews." >&2; exit 1; }
     # Keep the events visible. A pending quote, a skipped review or a missing result must fail.
-    coderabbit review --agent --uncommitted --include-untracked </dev/null | tee /dev/stderr |
+    coderabbit review --agent --include-untracked {{ quote(scope) }} </dev/null | tee /dev/stderr |
         jq -es '
             all(.[]; .type != "error" and .type != "action_required" and .status != "awaiting_confirmation")
             and ([.[] | select(.type == "complete")] |

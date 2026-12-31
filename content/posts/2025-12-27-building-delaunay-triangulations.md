@@ -78,7 +78,7 @@ I look forward to sharing more about it in future posts!
 [Lisp]: https://www.sbcl.org
 [Clojure]: https://clojure.org/
 [F#]: https://fsharp.org/
-[C++]: https://isocpp.org/
+[C++]: https://www.open-std.org/jtc1/sc22/wg21/
 [Property-Based Testing]: https://crates.io/crates/proptest
 [Kani]: https://model-checking.github.io/kani/
 [CHANGELOG.md]: https://github.com/acgetchell/delaunay/blob/main/CHANGELOG.md

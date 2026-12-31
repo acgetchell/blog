@@ -102,7 +102,13 @@ serve:
 
 # Preview drafts on localhost, keeping their search index out of public/.
 drafts port="1112":
-    zola serve --drafts --interface 127.0.0.1 --port {{ quote(port) }} --output-dir .zola-drafts
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # Each server owns its output. Zola requires --force to reuse it on live rebuilds.
+    mkdir -p .zola-drafts
+    output_dir="$(mktemp -d .zola-drafts/preview.XXXXXXXX)"
+    trap 'rm -rf -- "$output_dir"' EXIT
+    zola serve --drafts --interface 127.0.0.1 --port {{ quote(port) }} --output-dir "$output_dir" --force
 
 action-lint:
     # actionlint 1.7.12 predates $/ references (rhysd/actionlint#711).

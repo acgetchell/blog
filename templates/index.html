@@ -5,6 +5,7 @@
 {% endblock title %}
 
 {% block content %}
+{% set feed_url = get_url(path=config.feed_filenames[0]) if config.generate_feeds else "" %}
 {% set hero_image = section.extra.hero_image | default(value=section.extra.featured_image | default(value="")) %}
 {% set hero_alt = section.extra.hero_alt | default(value=config.title) %}
 
@@ -22,7 +23,7 @@
       {% endif %}
 
       <div class="mt-4">
-        {{ macros::social_links(social_config=config.extra.social) }}
+        {{<dt.social_links social_config={config.extra.social} feed_url={feed_url} />}}
       </div>
 
       <div class="mt-5">
@@ -37,7 +38,7 @@
     <div class="has-text-centered">
       <h1 class="title is-2">{{ section.title }}</h1>
       <p class="subtitle is-4">{{ section.description }}</p>
-      {{ macros::social_links(social_config=config.extra.social) }}
+      {{<dt.social_links social_config={config.extra.social} feed_url={feed_url} />}}
     </div>
   </div>
 </section>
@@ -55,7 +56,7 @@
 
         {% set posts_section = get_section(path="posts/_index.md") %}
         {% if posts_section %}
-        {% set recent_posts = posts_section.pages | slice(end=3) %}
+        {% set recent_posts = posts_section.pages[:3] %}
 
         <h2 class="title is-4">Recent posts</h2>
 
@@ -68,10 +69,10 @@
           </h3>
           <div class="columns is-multiline is-gapless">
             <div class="column is-8">
-              {{ macros::page_publish_metadata(page=page) }}
+              {{<dt.page_publish_metadata page={page} author={config.extra.author.name} />}}
             </div>
             <div class="column is-4 has-text-right-desktop">
-              {{ macros::page_content_metadata(page=page) }}
+              {{<dt.page_content_metadata page={page} />}}
             </div>
           </div>
           <div class="content mt-2">

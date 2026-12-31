@@ -185,7 +185,7 @@ Here are two videos from CloudFlare on boosting site speed and security:
 [17]: https://web.archive.org/web/20190128075300/https://docs.menandmice.com/display/MM/How+to+test+DNSSEC+validation
 [18]: https://thehackerblog.com/keeping-positive-obtaining-arbitrary-wildcard-ssl-certificates-from-comodo-via-dangling-markup-injection/index.html
 [19]: https://www.youtube.com/watch?v=pDmj_xe7EIQ
-[20]: http://security.stackexchange.com/questions/6730/what-is-the-difference-between-authenticity-and-non-repudiation
+[20]: https://security.stackexchange.com/questions/6730/what-is-the-difference-between-authenticity-and-non-repudiation
 [21]: http://blog.getpelican.com
 [22]: https://www.viget.com/articles/email-is-completely-insecure-by-default
 [23]: https://help.github.com/articles/securing-your-github-pages-site-with-https/

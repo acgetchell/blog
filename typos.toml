@@ -1,0 +1,3 @@
+[files]
+# Skip generated pages, static assets, and third-party themes.
+extend-exclude = ["public/**", "static/**", "themes/**"]

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{# DeepThought still uses the deprecated name argument for tag URLs. #}
+{% component post_tags(tags) %}
+<p>
+  Tags:
+  {% for tag in tags %}
+  <a class="has-text-info-dark has-text-weight-semibold" href="{{ get_taxonomy_url(kind='tags', term=tag) }}">
+    <span class="icon-text">
+      <span class="icon"><i class="fas fa-tag"></i></span>
+      <span>{{ tag }}</span>
+    </span>
+  </a>
+  {% endfor %}
+</p>
+{% endcomponent %}
+
+{% block title %}{{ config.title }} | Tags{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container has-text-centered">
+    <h1 class="title is-2">
+      <span class="icon"><i class="fas fa-tags"></i></span>
+      Tags
+    </h1>
+    <p class="subtitle is-4">{{ terms | length }} tags in total</p>
+    {% for tag in terms %}
+    <a href="{{ tag.permalink }}" class="mr-4">
+      <span class="icon"><i class="fas fa-tag"></i></span>
+      <span>{{ tag.name }} <sup>{{ tag.pages | length }}</sup></span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

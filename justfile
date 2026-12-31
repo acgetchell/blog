@@ -1,154 +1,146 @@
-# shellcheck disable=SC2148
-# Justfile for blog development workflow
-# Install just: https://github.com/casey/just
-# Usage: just <command> or just --list
-
+# Blog development commands. Install just first, then run `just setup`.
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-action-lint:
+actionlint_version := "1.7.12"
+gitleaks_version := "8.30.1"
+rumdl_version := "0.4.5"
+taplo_version := "0.10.0"
+typos_version := "1.53.0"
+zizmor_version := "1.34.0"
+zola_version := "0.23.6"
+
+# Show the available commands.
+_default:
+    @just --list
+
+# Install missing development tools with Homebrew and Cargo, then verify the setup.
+setup:
     #!/usr/bin/env bash
     set -euo pipefail
-    if ! command -v actionlint >/dev/null; then
-        echo "❌ 'actionlint' not found. Install: brew install actionlint"
+    for tool in zola actionlint gitleaks; do
+        command -v "$tool" >/dev/null || brew install "$tool"
+    done
+    install_crate() {
+        local bin="$1" crate="$2" version="$3"
+        if ! command -v "$bin" >/dev/null; then
+            cargo install --locked "$crate" --version "$version"
+        fi
+    }
+    install_crate taplo taplo-cli {{ taplo_version }}
+    install_crate rumdl rumdl {{ rumdl_version }}
+    install_crate typos typos-cli {{ typos_version }}
+    install_crate zizmor zizmor {{ zizmor_version }}
+    just _verify-tools
+    if [[ ! -f themes/DeepThought/theme.toml ]]; then
+        echo "Missing DeepThought. Run git submodule update --init --recursive." >&2
         exit 1
     fi
 
-    files=()
-    while IFS= read -r -d '' file; do
-        files+=("$file")
-    done < <(git ls-files -z '.github/workflows/*.yml' '.github/workflows/*.yaml')
+_verify-tools: _ensure-rumdl _ensure-typos
+    zola --version
+    actionlint -version
+    taplo --version
+    zizmor --version
+    gitleaks version
 
-    if [ "${#files[@]}" -gt 0 ]; then
-        printf '%s\0' "${files[@]}" | xargs -0 actionlint
-    else
-        echo "No workflow files found to lint."
-    fi
+# Check the sources and internal links without contacting external sites.
+check: lint
+    zola check --skip-external-links
 
+# Check the site including external links.
+check-links:
+    zola check
+
+# Run all automated checks and build the production site.
+ci: lint security check-links build
+
+# Format the justfile and TOML, then apply automatic Markdown fixes.
+fix: justfile-fmt toml-fmt markdown-fix
+
+# Check formatting, workflows, configuration, Markdown and spelling.
+lint: justfile-fmt-check action-lint toml-lint toml-fmt-check markdown-check spell-check
+
+# Check Actions configuration offline and scan the working tree with redacted output.
+security:
+    zizmor --offline --no-progress --strict-collection .github/workflows .github/actions
+    gitleaks dir --redact --no-banner .
+
+# Send the full diff against the base and local edits to CodeRabbit. Check for private drafts first.
+review base="origin/main": (_review ("--base=" + base))
+
+# Send only uncommitted and untracked changes to CodeRabbit. Check for private drafts first.
+review-uncommitted: (_review "--uncommitted")
+
+_review scope:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    command -v jq >/dev/null || { echo "Install jq for CodeRabbit reviews." >&2; exit 1; }
+    # Keep the events visible. A pending quote, a skipped review or a missing result must fail.
+    coderabbit review --agent --include-untracked {{ quote(scope) }} </dev/null | tee /dev/stderr |
+        jq -es '
+            all(.[]; .type != "error" and .type != "action_required" and .status != "awaiting_confirmation")
+            and ([.[] | select(.type == "complete")] |
+                length == 1 and (.[0] |
+                    .status == "review_completed" and (.outcome // "completed") == "completed"
+                    and .findings == 0 and (.unreviewedFileCount // 0) == 0
+                    and ((.unreviewedFiles // []) | length) == 0))
+        ' >/dev/null
+
+# Build the production site in public/.
 build:
     zola build
 
-check:
-    zola check
-
-ci: lint check build
-
-lint: action-lint toml-lint toml-fmt-check spell markdown-lint
-
-markdown-lint:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    if ! command -v npx >/dev/null; then
-        echo "❌ 'npx' not found. Install Node.js (includes npx): brew install node"
-        exit 1
-    fi
-
-    MARKDOWNLINT_VERSION="0.47.0"
-
-    files=()
-    while IFS= read -r -d '' file; do
-        # Exclude content/_index.md because it is pure Zola TOML front matter (with TOML comments).
-        if [[ "$file" == "content/_index.md" ]]; then
-            continue
-        fi
-        files+=("$file")
-    done < <(git ls-files -z '*.md')
-
-    if [ "${#files[@]}" -gt 0 ]; then
-        # Disable some rules to fit Zola-style content:
-        # - MD041: Zola posts start with TOML front matter, so the first line is not a heading.
-        # - MD013: legacy posts may contain long URLs / inline math that exceed a strict line limit.
-        # - MD025: some legacy content may contain multiple H1s.
-        npx --yes "markdownlint-cli@${MARKDOWNLINT_VERSION}" --disable MD041 MD013 MD025 -- "${files[@]}"
-    else
-        echo "No markdown files found to lint."
-    fi
-
+# Preview the blog locally with live reload.
 serve:
     zola serve
 
-spell:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    if ! command -v npx >/dev/null; then
-        echo "❌ 'npx' not found. Install Node.js (includes npx): brew install node"
-        exit 1
+action-lint:
+    # actionlint 1.7.12 predates $/ references (rhysd/actionlint#711).
+    actionlint -ignore '^specifying action "\$/\.github/actions/run-just-ci" in invalid format because ref is missing\.'
+
+justfile-fmt:
+    just --fmt
+
+justfile-fmt-check:
+    just --fmt --check
+
+_ensure-rumdl:
+    @if ! command -v rumdl >/dev/null || [[ "$(rumdl --version)" != "rumdl {{ rumdl_version }}" ]]; then \
+        echo "Install rumdl with cargo install rumdl --version {{ rumdl_version }} --locked" >&2; exit 1; \
     fi
 
-    CSPELL_VERSION="9.4.0"
-    
-    files=()
-    while IFS= read -r -d '' file; do
-        files+=("$file")
-    done < <(git ls-files -z '*.md' '*.toml')
-    
-    # Add templates directory
-    while IFS= read -r -d '' file; do
-        files+=("$file")
-    done < <(git ls-files -z 'templates/*')
-    
-    if [ "${#files[@]}" -gt 0 ]; then
-        npx --yes "cspell@${CSPELL_VERSION}" --config cspell.json "${files[@]}"
-    else
-        echo "No files found to spell check."
+# Lint Markdown, including new posts that are not yet tracked by Git.
+markdown-check: _ensure-rumdl
+    rumdl check --deny-config-warnings .
+
+# Apply automatic Markdown fixes.
+markdown-fix: _ensure-rumdl
+    rumdl check --deny-config-warnings --fix .
+
+_ensure-typos:
+    @if ! command -v typos >/dev/null || [[ "$(typos --version)" != "typos-cli {{ typos_version }}" ]]; then \
+        echo "Install typos with cargo install typos-cli --version {{ typos_version }} --locked" >&2; exit 1; \
     fi
+
+# Check spelling in the blog sources, including new posts.
+spell-check: _ensure-typos
+    typos --config typos.toml .
+
+alias spell := spell-check
+
+# Include new TOML files while respecting .gitignore and submodule boundaries.
+toml_files := "git ls-files -z --cached --others --exclude-standard -- '*.toml'"
 
 toml-fmt:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    if ! command -v taplo >/dev/null; then
-        echo "❌ 'taplo' not found. Install: cargo install taplo-cli"
-        exit 1
-    fi
-
-    files=()
-    while IFS= read -r -d '' file; do
-        files+=("$file")
-    done < <(git ls-files -z '*.toml')
-
-    if [ "${#files[@]}" -gt 0 ]; then
-        taplo fmt "${files[@]}"
-    else
-        echo "No TOML files found to format."
-    fi
+    {{ toml_files }} | xargs -0 taplo fmt
 
 toml-fmt-check:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    if ! command -v taplo >/dev/null; then
-        echo "❌ 'taplo' not found. Install: cargo install taplo-cli"
-        exit 1
-    fi
-
-    files=()
-    while IFS= read -r -d '' file; do
-        files+=("$file")
-    done < <(git ls-files -z '*.toml')
-
-    if [ "${#files[@]}" -gt 0 ]; then
-        taplo fmt --check "${files[@]}"
-    else
-        echo "No TOML files found to check."
-    fi
+    {{ toml_files }} | xargs -0 taplo fmt --check
 
 toml-lint:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    if ! command -v taplo >/dev/null; then
-        echo "❌ 'taplo' not found. Install: cargo install taplo-cli"
-        exit 1
-    fi
+    {{ toml_files }} | xargs -0 taplo lint
 
-    files=()
-    while IFS= read -r -d '' file; do
-        files+=("$file")
-    done < <(git ls-files -z '*.toml')
-
-    if [ "${#files[@]}" -gt 0 ]; then
-        taplo lint "${files[@]}"
-    else
-        echo "No TOML files found to lint."
-    fi
-
+# Create a draft and open it in VS Code.
 write title:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -158,7 +150,7 @@ write title:
         exit 1
     fi
 
-    title="{{title}}"
+    title="{{ title }}"
     if [[ -z "${title// }" ]]; then
         echo "Usage: just write \"My Post Title\"" >&2
         exit 1

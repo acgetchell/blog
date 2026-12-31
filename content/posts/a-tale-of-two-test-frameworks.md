@@ -144,8 +144,8 @@ a package manager like [vcpkg] to handle it sanely.
 [4]: https://gist.github.com/acgetchell/b1931e063ddfde033dd5702ee42d632f#file-doctest-clang-tidy
 [clang-tidy]: https://releases.llvm.org/13.0.0/tools/clang/tools/extra/docs/ReleaseNotes.html
 [PVS-Studio]: https://pvs-studio.com/en/
-[features/catch2v3]: https://github.com/acgetchell/CDT-plusplus/tree/feature/catch2v3
-[features/doctest]: https://github.com/acgetchell/CDT-plusplus/tree/feature/doctest
+[features/catch2v3]: https://github.com/acgetchell/CDT-plusplus/tree/6a934ed16423121ee129111e748272f9e5b8f55e
+[features/doctest]: https://github.com/acgetchell/CDT-plusplus/tree/5f37c325a5d6a1c1c16baffe3ab250565739d4f6
 [CGAL]: https://github.com/CGAL/cgal
 [Boost]: https://www.boost.org
 [Eigen]: https://eigen.tuxfamily.org/

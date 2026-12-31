@@ -68,7 +68,7 @@ I look forward to sharing more about it in future posts!
 [my implementation]: https://github.com/acgetchell/CDT-plusplus
 [Boost]: https://www.boost.org/
 [Eigen]: https://eigen.tuxfamily.org/dox/
-[Pachner]: https://www.sciencedirect.com/science/article/pii/S0195669813800807
+[Pachner]: https://doi.org/10.1016/S0195-6698(13)80080-7
 [CDT]: https://arxiv.org/abs/hep-th/0105267
 [impedance mismatches]: https://github.com/acgetchell/bistellar-flip/
 [many bug reports]: https://github.com/search?q=author%3Aacgetchell+is%3Aissue+cgal&type=issues
@@ -78,7 +78,7 @@ I look forward to sharing more about it in future posts!
 [Lisp]: https://www.sbcl.org
 [Clojure]: https://clojure.org/
 [F#]: https://fsharp.org/
-[C++]: https://isocpp.org/
+[C++]: https://www.open-std.org/jtc1/sc22/wg21/
 [Property-Based Testing]: https://crates.io/crates/proptest
 [Kani]: https://model-checking.github.io/kani/
 [CHANGELOG.md]: https://github.com/acgetchell/delaunay/blob/main/CHANGELOG.md

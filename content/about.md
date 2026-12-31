@@ -1,5 +1,6 @@
 +++
 title = "About"
+description = "Adam Getchell’s writing, research, and open source projects in scientific computing and quantum gravity."
 date = 2022-05-22T08:25:20-07:00
 updated = 2026-12-30
 draft = false

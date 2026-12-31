@@ -1,6 +1,7 @@
 # Zola configuration
 base_url = "https://www.adamgetchell.org"
 title = "Adam's Entropy"
+author = "Adam Getchell"
 description = "One particular random walk through life."
 default_language = "en"
 theme = "DeepThought"
@@ -47,6 +48,10 @@ smart_punctuation = false
 theme = "monokai"
 
 [extra]
+# Generate the homepage and social previews from the same original.
+cover = "static/img/lakeside.jpeg"
+cover_alt = "A lakeside panorama"
+
 # Enable external libraries
 katex.enabled = true
 katex.auto_render = true
@@ -76,7 +81,6 @@ webmanifest = ""
 
 # Author details
 [extra.author]
-name = "Adam Getchell"
 avatar = "/img/avatar.jpg"
 
 # Social links (theme expects keys to exist; leave unused ones empty)

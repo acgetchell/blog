@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+{# RSS needs an email address, while Atom uses the author's name. #}
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>{{ config.title }}{% if term %} - {{ term.name }}{% elif section %} - {{ section.title }}{% endif %}</title>
+    <link>{{ term?.permalink or section?.permalink or config.base_url }}</link>
+    <description>{{ config.description }}</description>
+    <language>{{ lang }}</language>
+    <generator>Zola</generator>
+    <atom:link href="{{ feed_url }}" rel="self" type="application/rss+xml" />
+    {% if last_updated %}<lastBuildDate>{{ last_updated | date(format="%a, %d %b %Y %H:%M:%S %z") }}</lastBuildDate>{% endif %}
+    {% for page in pages %}
+    <item>
+      <title>{{ page.title }}</title>
+      <pubDate>{{ page.date | date(format="%a, %d %b %Y %H:%M:%S %z") }}</pubDate>
+      {% if page.authors %}
+      {% for author in page.authors %}<dc:creator>{{ author }}</dc:creator>{% endfor %}
+      {% else %}
+      <author>{{ config.extra.social.email }} ({{ config.author }})</author>
+      {% endif %}
+      <link>{{ page.permalink }}</link>
+      <guid>{{ page.permalink }}</guid>
+      <description xml:base="{{ page.permalink }}">{{ page.summary or page.content }}</description>
+    </item>
+    {% endfor %}
+  </channel>
+</rss>

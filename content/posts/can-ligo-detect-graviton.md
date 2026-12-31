@@ -1,7 +1,11 @@
 +++
 title = "Can LIGO Detect A Graviton?"
+description = "Notes from Freeman Dyson’s UC Davis lecture on the difference between detecting a gravitational wave and a single graviton."
 date = 2011-12-28T17:51:16-08:00
 draft = false
+
+[extra]
+math = true
 
 [taxonomies]
 tags = ["gravitational-waves", "graviton", "ligo", "physics"]

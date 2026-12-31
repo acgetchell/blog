@@ -2,3 +2,5 @@
 *frontmatter*
 .vscode/*
 public/
+/.zola-drafts/
+/static/processed_images/

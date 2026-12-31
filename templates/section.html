@@ -33,17 +33,16 @@
               {{ page.title }}
             </a>
           </h2>
-          <p class="subtitle">{{ page.description }}</p>
           <div class="columns is-multiline is-gapless">
             <div class="column is-8">
-              {{<dt.page_publish_metadata page={page} author={config.extra.author.name} />}}
+              {{<dt.page_publish_metadata page={page} author={config.author} />}}
             </div>
             <div class="column is-4 has-text-right-desktop">
               {{<dt.page_content_metadata page={page} />}}
             </div>
           </div>
           <div class="content mt-2">
-            {{ page.summary | safe }}
+            {{<post_summary page={page} />}}
             <a class="has-text-danger-dark has-text-weight-semibold" href='{{ page.permalink }}' aria-label='Read more about {{ page.title }}'>
               Read More
               <span class="icon is-small">

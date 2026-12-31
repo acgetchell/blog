@@ -1,0 +1,82 @@
+main {
+  flex: 1;
+}
+
+#dark-mode {
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+@media (max-width: 1023px) {
+  #dark-mode {
+    width: 100%;
+    text-align: center;
+  }
+}
+
+.navbar-item:focus-visible,
+.modal-close:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+
+dialog.modal {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+dialog.modal[open] {
+  display: flex;
+}
+
+/* Reverse DeepThought's body filter once for media and the entire photo header.
+   The native dialog sits above the body, so darken its card separately. */
+body[theme="dark"] :is(.hero, img:not(.hero img), video, pre),
+body[theme="dark"] dialog.modal .modal-card {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+.hero-cover {
+  position: absolute;
+  inset: 0;
+}
+
+.hero-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(45%);
+}
+
+.hero-cover + .hero-body {
+  position: relative;
+}
+
+.hero-body .image img {
+  max-width: 160px;
+}
+
+.hero-social p {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.hero-social .icon {
+  color: white;
+  width: 2.75rem;
+  text-shadow: 0 1px 4px #000;
+}
+
+.hero-social a:is(:hover, :focus-visible) {
+  outline: 2px solid white;
+  border-radius: 50%;
+}

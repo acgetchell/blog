@@ -1,7 +1,11 @@
 +++
 title = "Designing a Metropolis Class"
+description = "How to choose a move, calculate its acceptance probability, and update a triangulation in a Metropolis simulation."
 date = 2020-01-30T00:39:09-08:00
 draft = false
+
+[extra]
+math = true
 
 [taxonomies]
 tags = ["cdt","cgal", "delaunay", "mcmc", "metropolis-hastings", "monte-carlo", "physics"]

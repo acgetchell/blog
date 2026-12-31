@@ -20,6 +20,7 @@ setup:
     for tool in zola actionlint gitleaks; do
         command -v "$tool" >/dev/null || brew install "$tool"
     done
+    command -v python3 >/dev/null || brew install python
     install_crate() {
         local bin="$1" crate="$2" version="$3"
         if ! command -v "$bin" >/dev/null; then
@@ -38,6 +39,7 @@ setup:
 
 _verify-tools: _ensure-rumdl _ensure-typos
     zola --version
+    python3 --version
     actionlint -version
     taplo --version
     zizmor --version
@@ -47,12 +49,12 @@ _verify-tools: _ensure-rumdl _ensure-typos
 check: lint
     zola check --skip-external-links
 
-# Check the site including external links.
+# Check internal and external links on demand or in the weekly workflow.
 check-links:
     zola check
 
-# Run all automated checks and build the production site.
-ci: lint security check-links build
+# Check sources, internal links and security, then verify the production build.
+ci: check security check-site
 
 # Format the justfile and TOML, then apply automatic Markdown fixes.
 fix: justfile-fmt toml-fmt markdown-fix
@@ -90,13 +92,27 @@ _review scope:
 build:
     zola build
 
+# Check rendered pages, feeds and sitemap offline with the Python standard library.
+check-site: build
+    python3 -I scripts/check_site.py public
+
 # Preview the blog locally with live reload.
 serve:
     zola serve
 
+# Preview drafts on localhost, keeping their search index out of public/.
+drafts port="1112":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # Each server owns its output. Zola requires --force to reuse it on live rebuilds.
+    mkdir -p .zola-drafts
+    output_dir="$(mktemp -d .zola-drafts/preview.XXXXXXXX)"
+    trap 'rm -rf -- "$output_dir"' EXIT
+    zola serve --drafts --interface 127.0.0.1 --port {{ quote(port) }} --output-dir "$output_dir" --force
+
 action-lint:
     # actionlint 1.7.12 predates $/ references (rhysd/actionlint#711).
-    actionlint -ignore '^specifying action "\$/\.github/actions/run-just-ci" in invalid format because ref is missing\.'
+    actionlint -ignore '^specifying action "\$/\.github/actions/(run-just-ci|setup-zola)" in invalid format because ref is missing\.'
 
 justfile-fmt:
     just --fmt
@@ -150,12 +166,13 @@ write title:
         exit 1
     fi
 
-    title="{{ title }}"
+    title={{ quote(title) }}
     if [[ -z "${title// }" ]]; then
         echo "Usage: just write \"My Post Title\"" >&2
         exit 1
     fi
-    safe_title=${title//\"/\\\"}
+    safe_title=${title//\\/\\\\}
+    safe_title=${safe_title//\"/\\\"}
 
     slug=$(printf '%s' "$title" \
         | iconv -t ascii//TRANSLIT \
@@ -171,8 +188,9 @@ write title:
     if [[ ! -f "$filepath" ]]; then
         printf '+++\n' >"$filepath"
         printf 'title = "%s"\n' "$safe_title" >>"$filepath"
+        printf 'description = ""\n' >>"$filepath"
         printf 'date = %s\n' "$datetime" >>"$filepath"
-        printf 'draft = true\n\n[taxonomies]\ntags = []\n+++\n\nYour markdown content goes here.\n' >>"$filepath"
+        printf 'draft = true\n\n[taxonomies]\ntags = []\n\n[extra]\nmath = false\n+++\n\nYour markdown content goes here.\n' >>"$filepath"
     fi
 
     code "$filepath"

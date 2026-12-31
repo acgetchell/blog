@@ -1,5 +1,6 @@
 +++
 title = "Building Delaunay Triangulations"
+description = "Why I switched from CGAL to writing a Delaunay triangulation library in Rust for quantum gravity simulations."
 date = 2025-12-27T15:10:20-08:00
 draft = false
 

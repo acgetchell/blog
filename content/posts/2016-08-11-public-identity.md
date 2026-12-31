@@ -1,5 +1,6 @@
 +++
 title = "Secure, Verifiable, Public Identity"
+description = "How I connected my domain, email, and public keys so people could verify my identity across services."
 date = 2016-08-12
 updated = 2016-08-15
 
@@ -66,7 +67,7 @@ Now you can just add the address in ProtonMail's Wizard (Settings->Domains)
 
 ![Setup address using your domain in ProtonMail](/img/protonmail-vanity.png)
 
-Alright, vanity email address, $\checkmark$. Now it's time to secure it.
+Alright, vanity email address, ✓. Now it's time to secure it.
 
 You don't want someone to be able to fake your brand new domain. This is where
 [DNSSEC][6] comes in. However, in my case, [Joker][5]'s DNS servers don't

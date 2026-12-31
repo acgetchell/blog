@@ -6,11 +6,14 @@
 
 {% block content %}
 {% set feed_url = get_url(path=config.feed_filenames[0]) if config.generate_feeds else "" %}
-{% set hero_image = section.extra.hero_image | default(value=section.extra.featured_image | default(value="")) %}
-{% set hero_alt = section.extra.hero_alt | default(value=config.title) %}
-
-{% if hero_image %}
-<section class="hero is-medium is-dark" style="background-image: linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.55)), url('{{ hero_image | urlencode }}'); background-size: cover; background-position: center;">
+{% if config.extra.cover %}
+{% set mobile = resize_image(path=config.extra.cover, width=960, height=900, op="fill", format="jpg", quality=74) %}
+{% set desktop = resize_image(path=config.extra.cover, width=1920, op="fit_width", format="jpg", quality=74) %}
+<section class="hero is-medium is-dark is-relative">
+  <picture class="hero-cover">
+    <source media="(max-width: 768px)" srcset="{{ mobile.url }}" />
+    <img src="{{ desktop.url }}" width="{{ desktop.width }}" height="{{ desktop.height }}" fetchpriority="high" alt="" />
+  </picture>
   <div class="hero-body">
     <div class="container has-text-centered">
       <h1 class="title is-1">{{ section.title }}</h1>
@@ -18,11 +21,11 @@
 
       {% if config.extra.author.avatar %}
       <figure class="image is-flex is-justify-content-center is-align-items-center mt-4">
-        <img class="is-rounded" src="{{ config.extra.author.avatar }}" style="max-width: 160px" alt="{{ hero_alt }}" />
+        <img class="is-rounded" src="{{ config.extra.author.avatar }}" width="160" height="160" alt="{{ config.author }}" />
       </figure>
       {% endif %}
 
-      <div class="mt-4">
+      <div class="hero-social mt-4">
         {{<dt.social_links social_config={config.extra.social} feed_url={feed_url} />}}
       </div>
 
@@ -69,15 +72,15 @@
           </h3>
           <div class="columns is-multiline is-gapless">
             <div class="column is-8">
-              {{<dt.page_publish_metadata page={page} author={config.extra.author.name} />}}
+              {{<dt.page_publish_metadata page={page} author={config.author} />}}
             </div>
             <div class="column is-4 has-text-right-desktop">
               {{<dt.page_content_metadata page={page} />}}
             </div>
           </div>
           <div class="content mt-2">
-            {{ page.summary | safe }}
-            <a class="has-text-danger-dark has-text-weight-semibold" href='{{ page.permalink }}'>
+            {{<post_summary page={page} />}}
+            <a class="has-text-danger-dark has-text-weight-semibold" href='{{ page.permalink }}' aria-label="Read more about {{ page.title }}">
               Read More
               <span class="icon is-small">
                 <i class="fas fa-arrow-right fa-xs"></i>

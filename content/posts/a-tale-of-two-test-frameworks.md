@@ -1,5 +1,6 @@
 +++
 title = "A Tale of Two Test Frameworks"
+description = "The same C++ tests produce very different warnings in clang-tidy and PVS-Studio when I switch between Catch2 and doctest."
 date = 2022-05-20T12:57:43-07:00
 draft = false
 

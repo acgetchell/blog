@@ -124,75 +124,110 @@ function formatSearchResultItem(item, terms) {
   );
 }
 
+function loadScript(url) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = url;
+    script.onload = resolve;
+    script.onerror = () => {
+      script.remove();
+      reject(new Error("Could not load " + url));
+    };
+    document.head.appendChild(script);
+  });
+}
+
 function initSearch() {
-  const $searchInput = document.getElementById("search");
-  const $searchResults = document.querySelector(".search-results");
-  const $searchResultsItems = document.querySelector(".search-results__items");
-  
-  if (!$searchInput || !$searchResults || !$searchResultsItems) {
-    console.warn("Search elements not found");
-    return;
-  }
-  
-  const MAX_ITEMS = 10;
+  const input = document.getElementById("search");
+  const items = document.querySelector(".search-results__items");
+  if (!input || !items) return;
 
-  const options = {
-    bool: "AND",
-    fields: {
-      title: { boost: 2 },
-      body: { boost: 1 },
-    },
-  };
+  let indexPromise;
+  function getIndex() {
+    // Share a pending load across keystrokes, but allow a retry after failure.
+    if (!indexPromise) {
+      indexPromise = Promise.all([
+        window.elasticlunr || loadScript(input.dataset.library),
+        window.searchIndex || loadScript(input.dataset.index),
+      ]).then(() => window.elasticlunr.Index.load(window.searchIndex))
+        .catch(error => {
+          indexPromise = null;
+          throw error;
+        });
+    }
+    return indexPromise;
+  }
+
   let currentTerm = "";
-  
-  if (!window.searchIndex) {
-    console.warn("Search index not loaded");
-    return;
-  }
-  
-  const index = elasticlunr.Index.load(window.searchIndex);
+  let requestId = 0;
 
-  $searchInput.addEventListener(
-    "input",
-    debounce(function () {
-      const term = $searchInput.value.trim();
-      if (term === currentTerm) {
-        return;
-      }
-      currentTerm = term;
-      $searchResults.style.display = term === "" ? "none" : "block";
-      $searchResultsItems.innerHTML = "";
-      if (term === "") {
-        return;
-      }
+  const search = debounce(async (term, id) => {
+    if (!term) return;
+    try {
+      const index = await getIndex();
+      if (id !== requestId) return;
 
-      const results = index.search(term, options);
-      if (results.length === 0) {
-        $searchResults.style.display = "none";
-        return;
-      }
-
-      for (let i = 0; i < Math.min(results.length, MAX_ITEMS); i++) {
+      const results = index.search(term, {
+        bool: "AND",
+        fields: { title: { boost: 2 }, body: { boost: 1 } },
+      });
+      if (!results.length) items.textContent = "No results found.";
+      for (const result of results.slice(0, 10)) {
         const item = document.createElement("div");
         item.classList.add("mb-4");
-        item.innerHTML = formatSearchResultItem(results[i], term.split(" "));
-        $searchResultsItems.appendChild(item);
+        item.innerHTML = formatSearchResultItem(result, term.split(/\s+/));
+        items.appendChild(item);
       }
-    }, 150)
-  );
+    } catch (error) {
+      if (id !== requestId) return;
+      currentTerm = null;
+      items.textContent = "Search is unavailable. Try typing again.";
+      console.error(error);
+    }
+  }, 150);
+
+  function updateSearch() {
+    const term = input.value.trim();
+    if (term === currentTerm) return;
+    currentTerm = term;
+    items.replaceChildren();
+    // Invalidate pending results immediately, even if a term is typed again.
+    search(term, ++requestId);
+  }
+
+  input.addEventListener("input", updateSearch);
+  updateSearch();
+}
+
+function initTheme() {
+  const toggle = document.getElementById("dark-mode");
+  if (!toggle) return;
+
+  function applyTheme(dark) {
+    toggle.setAttribute("aria-pressed", String(dark));
+    toggle.title = dark ? "Switch to light theme" : "Switch to dark theme";
+    if (dark) document.body.setAttribute("theme", "dark");
+    else document.body.removeAttribute("theme");
+  }
+
+  try {
+    applyTheme(localStorage.getItem("theme") === "dark");
+  } catch {
+    // Storage can be disabled. The toggle still works on this page.
+  }
+  toggle.addEventListener("click", () => {
+    const dark = toggle.getAttribute("aria-pressed") !== "true";
+    applyTheme(dark);
+    try {
+      localStorage.setItem("theme", dark ? "dark" : "light");
+    } catch {
+      // A preference can only persist when storage is enabled.
+    }
+  });
 }
 
 function documentReadyCallback() {
-
-  if (localStorage.getItem("theme") === "dark") {
-    document.body.setAttribute("theme", "dark");
-    document.querySelectorAll("img, picture, video, pre").forEach(img => img.setAttribute("theme", "dark"));
-    document.querySelectorAll(".vimeo, .youtube, .chart").forEach(video => video.setAttribute("theme", "dark"));
-    const darkModeEl = document.getElementById("dark-mode");
-    if (darkModeEl) {
-      darkModeEl.setAttribute("title", "Switch to light theme");
-    }
-  }
+  initTheme();
 
   const navbarBurger = document.querySelector(".navbar-burger");
   const navbarMenu = document.querySelector(".navbar-menu");
@@ -227,59 +262,33 @@ function documentReadyCallback() {
   const navSearch = document.getElementById("nav-search");
   const searchModal = document.getElementById("search-modal");
   const searchInput = document.getElementById("search");
-  if (navSearch && searchModal && searchInput) {
-    navSearch.addEventListener("click", (evt) => {
-      evt.preventDefault();
-      document.querySelector("html").classList.add("is-clipped");
-      searchModal.classList.add("is-active");
-
+  if (navSearch && searchModal?.showModal && searchInput) {
+    navSearch.setAttribute("aria-haspopup", "dialog");
+    navSearch.addEventListener("click", (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      searchModal.showModal();
+      document.documentElement.classList.add("is-clipped");
       searchInput.focus();
       searchInput.select();
     });
-  }
-
-  const modalClose = document.querySelector(".modal-close");
-  if (modalClose) {
-    modalClose.addEventListener("click", (evt) => {
-      document.querySelector("html").classList.remove("is-clipped");
-      evt.currentTarget.parentElement.classList.remove("is-active");
+    searchModal.querySelectorAll(".modal-close, .modal-background").forEach(el => {
+      el.addEventListener("click", () => searchModal.close());
     });
-  }
-
-  const modalBackground = document.querySelector(".modal-background");
-  if (modalBackground) {
-    modalBackground.addEventListener("click", (evt) => {
-      document.querySelector("html").classList.remove("is-clipped");
-      evt.currentTarget.parentElement.classList.remove("is-active");
-    });
-  }
-
-  // Initialize search functionality
-  initSearch();
-
-  const darkModeToggle = document.getElementById("dark-mode");
-  if (darkModeToggle) {
-    darkModeToggle.addEventListener("click", () => {
-      if (
-        localStorage.getItem("theme") == null ||
-        localStorage.getItem("theme") == "light"
-      ) {
-        localStorage.setItem("theme", "dark");
-        document.body.setAttribute("theme", "dark");
-        document.querySelectorAll("img, picture, video, pre").forEach(img => img.setAttribute("theme", "dark"));
-        document.querySelectorAll(".vimeo, .youtube, .chart").forEach(video => video.setAttribute("theme", "dark"));
-
-        darkModeToggle.setAttribute("title", "Switch to light theme");
-      } else {
-        localStorage.setItem("theme", "light");
-        document.body.removeAttribute("theme");
-        document.querySelectorAll("img, picture, video, pre").forEach(img => img.removeAttribute("theme"));
-        document.querySelectorAll(".vimeo, .youtube, .chart").forEach(video => video.removeAttribute("theme"));
-
-        darkModeToggle.setAttribute("title", "Switch to dark theme");
+    // Escape should dismiss the dialog even when the search field contains text.
+    searchModal.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !event.isComposing) {
+        event.preventDefault();
+        searchModal.close();
       }
     });
+    searchModal.addEventListener("close", () => {
+      document.documentElement.classList.remove("is-clipped");
+      navSearch.focus();
+    });
   }
+
+  initSearch();
 
   if (typeof mermaid !== "undefined") {
     mermaid.initialize({ startOnLoad: true });
